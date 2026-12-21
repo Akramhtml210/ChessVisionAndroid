@@ -1,18 +1,17 @@
-name: Build ChessVision Android APK
+
+name: Build Android APK
 
 on:
+  workflow_dispatch:
   push:
     branches: [ "main" ]
-  workflow_dispatch:
-
-permissions:
-  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout repository
+      - name: Checkout source
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -21,27 +20,19 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Extract Android project
-        run: |
-          test -f ChessVisionAndroid-starter.zip
-          unzip -q ChessVisionAndroid-starter.zip -d android-project
-          test -f android-project/ChessVisionAndroid/settings.gradle.kts
-          test -f android-project/ChessVisionAndroid/app/build.gradle.kts
-
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        working-directory: android-project/ChessVisionAndroid
-        run: gradle --no-daemon assembleDebug
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: gradle --no-daemon assembleDebug -PGEMINI_API_KEY="$GEMINI_API_KEY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ChessVision-debug-apk
-          path: android-project/ChessVisionAndroid/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+          name: ChessVision-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
           
