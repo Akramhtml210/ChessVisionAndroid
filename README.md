@@ -1,22 +1,15 @@
-# ChessVisionAndroid
+# ChessVisionAndroid + Gemini
 
-## Build the APK with GitHub Actions
+## Build
+Add a GitHub Actions repository secret named `GEMINI_API_KEY`, then push to `main` or run the workflow manually. The workflow injects the key into BuildConfig during APK build.
 
-The project files must be in the repository root:
-- `settings.gradle.kts`
-- `build.gradle.kts`
-- `app/`
-- `.github/workflows/blank.yml`
+## Use
+1. Install the generated debug APK.
+2. Grant overlay and screen-capture permissions.
+3. Open a chess game and press the floating camera button.
+4. Return to Chess Vision and press “Таҳлили скриншот бо Gemini”.
 
-Commit the files to the `main` branch. Open **Actions**, select **Build ChessVision Android APK**, open the successful run, then download **ChessVision-debug-apk** from Artifacts.
+The app sends the latest screenshot to the Gemini API over HTTPS. Internet access is required.
 
-## Enable the floating screenshot button
-
-1. Open Chess Vision.
-2. Tap **Фаъол кардани тугмаи Screenshot**.
-3. Allow **Display over other apps** in Android settings.
-4. Return to Chess Vision and tap the activation button again if Android did not return automatically.
-5. Approve Android's screen-capture prompt.
-6. The floating camera button should appear.
-
-Screenshots are stored in the app-specific `screenshots` folder.
+## Security note
+A key embedded in an Android APK can be extracted by someone who obtains and analyzes the APK. For stronger protection, proxy Gemini requests through a backend and keep the key only on that backend. Restrict API usage and set billing/quota limits.
