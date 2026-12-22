@@ -42,6 +42,16 @@ jobs:
           fi
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           echo "Android project directory: $PROJECT_DIR"
+          for SOURCE_FILE in \
+            app/src/main/java/com/example/chessvision/CaptureOverlayService.kt \
+            app/src/main/java/com/example/chessvision/MainActivity.kt \
+            app/src/main/java/com/example/chessvision/GeminiAnalyzer.kt \
+            app/src/main/AndroidManifest.xml; do
+            if [ ! -f "$PROJECT_DIR/$SOURCE_FILE" ]; then
+              echo "ERROR: Required Android source is missing from the ZIP: $SOURCE_FILE"
+              exit 1
+            fi
+          done
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build debug APK
@@ -49,6 +59,16 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           gradle --no-daemon -p "$PROJECT_DIR" assembleDebug -PGEMINI_API_KEY="$GEMINI_API_KEY"
+
+      - name: Verify APK contains the updated capture implementation
+        run: |
+          APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          DEX_DIR="$RUNNER_TEMP/chessvision-dex"
+          mkdir -p "$DEX_DIR"
+          unzip -q "$APK" 'classes*.dex' -d "$DEX_DIR"
+          strings "$DEX_DIR/classes.dex" | grep -Fq 'No screen image arrived within 10 seconds'
+          strings "$DEX_DIR/classes.dex" | grep -Fq 'gemini-3.5-flash-lite'
 
       - name: Prepare APK artifact
         run: |
