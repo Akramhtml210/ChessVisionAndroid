@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -23,15 +24,29 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Find Android project folder
+        shell: bash
+        run: |
+          SETTINGS_FILE="$(find . -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "ERROR: settings.gradle.kts not found in repository."
+            echo "Check that the Android project files were uploaded."
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
+          echo "Android project found in: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
       - name: Build debug APK
-        working-directory: ChessVisionAndroid
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: gradle --no-daemon assembleDebug -PGEMINI_API_KEY="$GEMINI_API_KEY"
+        run: |
+          gradle --no-daemon -p "$PROJECT_DIR" assembleDebug -PGEMINI_API_KEY="$GEMINI_API_KEY"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ChessVision-Gemini-debug
-          path: ChessVisionAndroid/app/build/outputs/apk/debug/app-debug.apk
+          name: ChessVision-debug
+          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          if-no-files-found: error
           
