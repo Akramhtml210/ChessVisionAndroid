@@ -66,9 +66,11 @@ jobs:
           test -s "$APK"
           DEX_DIR="$RUNNER_TEMP/chessvision-dex"
           mkdir -p "$DEX_DIR"
-          unzip -q "$APK" 'classes*.dex' -d "$DEX_DIR"
-          strings "$DEX_DIR/classes.dex" | grep -Fq 'No screen image arrived within 10 seconds'
-          strings "$DEX_DIR/classes.dex" | grep -Fq 'gemini-3.5-flash-lite'
+          unzip -q "$APK" -d "$DEX_DIR"
+          test -s "$DEX_DIR/classes.dex"
+          strings "$DEX_DIR/classes.dex" > "$DEX_DIR/classes.strings"
+          grep -Fq 'No screen image arrived within 10 seconds' "$DEX_DIR/classes.strings"
+          grep -Fq 'gemini-3.5-flash-lite' "$DEX_DIR/classes.strings"
 
       - name: Prepare APK artifact
         run: |
