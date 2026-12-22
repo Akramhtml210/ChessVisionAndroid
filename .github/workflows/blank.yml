@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
@@ -24,17 +24,24 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Find Android project folder
+      - name: Extract Android project ZIP
         shell: bash
         run: |
-          SETTINGS_FILE="$(find . -name settings.gradle.kts -not -path '*/.gradle/*' -print -quit)"
+          ZIP_FILE="$(find . -maxdepth 2 -type f -name 'ChessVisionAndroid-Gemini-Complete*.zip' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: ChessVisionAndroid-Gemini-Complete.zip was not found in the repository root."
+            echo "Upload the complete project ZIP to the repository root."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/chessvision-src"
+          unzip -q "$ZIP_FILE" -d "$RUNNER_TEMP/chessvision-src"
+          SETTINGS_FILE="$(find "$RUNNER_TEMP/chessvision-src" -name settings.gradle.kts -print -quit)"
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle.kts not found in repository."
-            echo "Check that the Android project files were uploaded."
+            echo "ERROR: settings.gradle.kts was not found inside the ZIP."
             exit 1
           fi
           PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
-          echo "Android project found in: $PROJECT_DIR"
+          echo "Android project directory: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Build debug APK
@@ -43,10 +50,15 @@ jobs:
         run: |
           gradle --no-daemon -p "$PROJECT_DIR" assembleDebug -PGEMINI_API_KEY="$GEMINI_API_KEY"
 
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p output
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" output/ChessVision-Gemini-debug.apk
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: ChessVision-debug
-          path: "**/app/build/outputs/apk/debug/app-debug.apk"
+          name: ChessVision-Gemini-debug
+          path: output/ChessVision-Gemini-debug.apk
           if-no-files-found: error
           
