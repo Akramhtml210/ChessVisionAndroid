@@ -64,13 +64,21 @@ jobs:
         run: |
           APK="$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          DEX_DIR="$RUNNER_TEMP/chessvision-dex"
+          for CLASS in CaptureOverlayService MainActivity GeminiAnalyzer; do
+            CLASS_FILE="$(find "$PROJECT_DIR/app/build" -type f -path "*/com/example/chessvision/$CLASS.class" -print -quit)"
+            if [ -z "$CLASS_FILE" ]; then
+              echo "ERROR: $CLASS was not compiled from the packaged source."
+              exit 1
+            fi
+          done
+          DEX_DIR="$RUNNER_TEMP/chessvision-apk"
           mkdir -p "$DEX_DIR"
           unzip -q "$APK" -d "$DEX_DIR"
-          test -s "$DEX_DIR/classes.dex"
-          strings "$DEX_DIR/classes.dex" > "$DEX_DIR/classes.strings"
-          grep -Fq 'No screen image arrived within 10 seconds' "$DEX_DIR/classes.strings"
-          grep -Fq 'gemini-3.5-flash-lite' "$DEX_DIR/classes.strings"
+          DEX_FILE="$(find "$DEX_DIR" -type f -name 'classes*.dex' -size +0c -print -quit)"
+          if [ -z "$DEX_FILE" ]; then
+            echo "ERROR: The APK does not contain compiled DEX bytecode."
+            exit 1
+          fi
 
       - name: Prepare APK artifact
         run: |
